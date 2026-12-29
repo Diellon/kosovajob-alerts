@@ -11,8 +11,8 @@ const get = (id, name, url, x, options = {}) => ({
 const code = (id, name, file, x) => ({ id, name, type: 'n8n-nodes-base.code', typeVersion: 2, position: [x, 0], parameters: { jsCode: src(file) } });
 
 const chain = [
-  { id: '1', name: 'Every 3 hours', type: 'n8n-nodes-base.scheduleTrigger', typeVersion: 1.2, position: [0, 0],
-    parameters: { rule: { interval: [{ field: 'hours', hoursInterval: 3 }] } } },
+  { id: '1', name: 'Every hour', type: 'n8n-nodes-base.scheduleTrigger', typeVersion: 1.2, position: [0, 0],
+    parameters: { rule: { interval: [{ field: 'hours', hoursInterval: 1 }] } } },
   get('2', 'IT jobs', 'https://kosovajob.com/?jobIndustry=15', 220),
   get('3', 'All jobs', 'https://kosovajob.com/', 440),
   get('7', 'PortalPune', 'https://portalpune.com/', 660),

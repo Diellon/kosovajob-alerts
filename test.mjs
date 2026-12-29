@@ -54,9 +54,10 @@ if (process.argv.includes('--live')) {
   assert.equal(run(pages, store).length, 0);
   // IDs sent by the old version (KosovaJob only) also silence the copies on new sites.
   assert.deepEqual(run(pages, { seen: { 2: Date.now() } })[0].ids, ['pp:4']);
-  // One broken site: others still send, warning from the 2nd failure until delivered.
-  store = {}; pages = { ...filler, PortalPune: null, 'All jobs': kj(2, 'IT Support') };
-  assert.equal(run(pages, store).length, 1);
+  // One broken site: others still send, warning from the 6th failure until delivered.
+  store = { fails: { PortalPune: 4 } }; pages = { ...filler, PortalPune: null, 'All jobs': kj(2, 'IT Support') };
+  msgs = run(pages, store); // 5th failure
+  assert(msgs.length === 1 && !msgs[0].text.includes('⚠️'));
   assert.match(run(pages, store)[0].text, /⚠️.*PortalPune/);
   msgs = run(pages, store); // warning not delivered yet, so it is still there
   assert.match(msgs[0].text, /⚠️.*PortalPune/);

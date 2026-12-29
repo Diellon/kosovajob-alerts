@@ -75,10 +75,10 @@ for (const [id, t] of Object.entries(store.seen)) if (now - t > 90 * 864e5) dele
 const msgs = [];
 for (const [name, jobs] of found) {
   store.fails[name] = jobs.length ? 0 : (store.fails[name] || 0) + 1;
-  // Warn from the 2nd failure in a row, at most weekly. The id is remembered like a job's, so an undelivered warning is retried.
+  // Warn from the 6th failure in a row (about 6 hours), at most weekly. The id is remembered like a job's, so an undelivered warning is retried.
   const warned = 'warn:' + name;
   if (jobs.length) delete store.seen[warned];
-  if (store.fails[name] >= 2 && !(now - store.seen[warned] < 7 * 864e5)) msgs.push({ text: `⚠️ No jobs read from "${name}" ${store.fails[name]} times in a row. The site may be down or its layout changed.`, ids: [warned] });
+  if (store.fails[name] >= 6 && !(now - store.seen[warned] < 7 * 864e5)) msgs.push({ text: `⚠️ No jobs read from "${name}" ${store.fails[name]} times in a row. The site may be down or its layout changed.`, ids: [warned] });
 }
 
 function tier(j, title = j.title) {

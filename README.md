@@ -1,6 +1,6 @@
 # Kosovo job alerts
 
-An n8n workflow that checks three Kosovo job sites every 3 hours and sends new entry-level
+An n8n workflow that checks three Kosovo job sites every hour and sends new entry-level
 IT support, computer and customer support jobs to me on Telegram, so I don't have to check
 the sites by hand.
 
@@ -17,7 +17,7 @@ and [PortalPune](https://portalpune.com).
 4. New jobs go to Telegram, split into several messages if over Telegram's 4096-character limit.
 5. `marksent.js` remembers a job only after Telegram accepted it, so a failed send is retried
    on the next run. Jobs are forgotten 90 days after they were last listed.
-6. If a site gives no jobs twice in a row (down, or a new layout), a warning is sent.
+6. If a site gives no jobs 6 times in a row (down, or a new layout), a warning is sent.
 
 ## Run it
 

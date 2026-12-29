@@ -13,7 +13,7 @@ A title that mixes support and programming is still sent.
 
 **Rules**
 - The same title at the same company on two sites is sent once.
-- One broken site never stops the others. Two failed checks in a row send a warning, then one a week.
+- One broken site never stops the others. Six failed checks in a row (6 hours) send a warning, then one a week.
 - A job counts as sent only after Telegram accepts the message.
 - IDs already sent by the old version stay remembered.
 
