@@ -29,12 +29,18 @@ if (process.argv.includes('--live')) {
 } else {
   const tierOf = title => { const t = run({ ...filler, 'All jobs': kj(2, title) }, {})[0]?.text; return !t ? '-' : t.includes('Best fit') ? '⭐' : t.includes('Other computer') ? '💻' : '🎧'; };
   const want = {
-    '⭐': ['Junior IT-SUPPORT', 'IT Administratë', 'Teknik i Kamerave dhe Rrjeteve LAN', 'Support Consultant L1 – L2', 'Zyrtar për Teknologji Informative', 'IT Support / Developer', 'SOC Analyst', 'Teknik i rrjeteve të TIK', 'Junior Cyber Security Analyst'],
-    '💻': ['Data Entry Clerk', 'Specialist për E-Commerce', 'QA Tester'],
-    '🎧': ['Call Center Agent (English)', 'Agjent ne Qendren e Thirrjeve- Prishtine', 'Customer Service Representative for UK E-Commerce Companies (Remote)', 'Operator/e i/e Call Center-it'],
-    '-': ['Fullstack Developer', 'Zhvillues softueri', 'Machine Learning Engineer', 'Senior IT Administrator', 'Customer Support (m/w/d) Technischer Service', 'Bilingual (Spanish &amp; English) Customer Service Specialist', 'Roje Sigurie', 'Marketues në rrjet', 'Agjent Zhvillues i Tregut', 'Kuzhinier', 'Make it happen'],
+    '⭐': ['Junior IT-SUPPORT', 'IT Administratë', 'Teknik i Kamerave dhe Rrjeteve LAN', 'Support Consultant L1 – L2', 'Zyrtar për Teknologji Informative', 'IT Support / Developer', 'SOC Analyst', 'Teknik i rrjeteve të TIK', 'Junior Cyber Security Analyst', 'Zyrtar i lartë TI-së për administrim të platformave', 'Operator i qendrës së të dhënave', 'Administrator/e i/e Sistemeve', 'Information Technology Officer', 'Service Desk Agent', 'it support', 'IT Project Assistant', 'Zyrtar për TIK në Drejtorinë e Administratës', 'Agjent i Mbështetjes Teknike', 'Teknik i Fibrës Optike'],
+    '💻': ['Data Entry Clerk', 'Specialist për E-Commerce', 'QA Tester', 'Asistente Administrative, Shitës/e, Arkatare, Asistent/e për E-commerce', 'Mirëmbajtës/e i/e uebfaqes', 'Testues i Softuerit'],
+    '🎧': ['Call Center Agent (English)', 'Agjent ne Qendren e Thirrjeve- Prishtine', 'Customer Service Representative for UK E-Commerce Companies (Remote)', 'Operator/e i/e Call Center-it', 'Agjent i thirrjeve', 'Operator/e Telefonik/e', 'Contact Center Agent', 'Agjent i Mbështetjes së Klientëve', 'Client Support Specialist'],
+    '-': ['Fullstack Developer', 'Zhvillues softueri', 'Machine Learning Engineer', 'Senior IT Administrator', 'Customer Support (m/w/d) Technischer Service', 'Bilingual (Spanish &amp; English) Customer Service Specialist', 'Roje Sigurie', 'Marketues në rrjet', 'Agjent Zhvillues i Tregut', 'Kuzhinier', 'Make it happen', 'Udhëheqës i Sektorit të Teknologjisë Informative', 'IT Team Leader', 'Agjent Call Center (Italisht)', 'Customer Support (w/m/d)', 'Shitës i pajisjeve kompjuterike', 'Agjente për Shitje Telefonike', 'Fullstack Developer (React, Azure)', 'Zyrtar për Mbrojtjen e të Dhënave Personale'],
   };
   for (const [t, titles] of Object.entries(want)) for (const x of titles) assert.equal(tierOf(x), t, x);
+
+  // State portal: a wrong occupation tag does not hide the employer's own title, and "except ICT" is not ICT.
+  const tagged = (title, tag) => run({ ...filler, ePunesimi: ep('t', title, 'Acme', tag) }, {})[0]?.text ?? '';
+  assert.match(tagged('IT Support', 'Koordinator i inventarit'), /Other computer/);
+  assert.equal(tagged('Profesionistët e shitjes teknike (përveç TIK)', 'Përfaqësues i Shitjeve'), '');
+  assert.equal(tagged('Zhvilluesit e softuerit', 'Zhvillues softueri'), '');
 
   // Same job on two sites is sent once and both IDs are remembered; different companies are not merged.
   let store = {}, pages = { ...filler, 'All jobs': kj(2, 'IT Support', 'pri-tech'), PortalPune: pp(3, 'IT Support', 'PRI Tech') + pp(4, 'IT Support', 'Other Co'), ePunesimi: ep('b', 'IT Support', 'PRI Tech shpk') };

@@ -1,13 +1,14 @@
 // n8n Code node ("Run Once for All Items"). Paste of this file lives in workflow.json — run `node build.mjs` after editing.
 // Titles are matched with accents stripped (ë → e, ç → c), so write the patterns without them.
-const ACRONYM = /\b(IT|ICT|TIK|SOC)\b/; // case-sensitive: "it" is also an English word
-const BEST = /help ?desk|(tech\w*|teknik\w*|application|software|systems?|desktop|user|office 365|microsoft 365) support|support (consultant|technician|engineer|analyst)|network|\brrjet|teknologji\w* (se |e )?inform|informatik|cyber|kibernet|information security|siguri\w* (e |se )?inform|security (analyst|engineer|operations|specialist|intern)|pentest|penetration|system\w* admin|sysadmin|administrator\w* (i |e |te )*(sistem|rrjet|server)|kompjuter|computer|hardware|cctv|kamerave|azure|linux/i;
-const OTHER = /data entry|te dhenave|e-?commerce|back.?office|\bQA\b|software test|\btester/i;
-const CALLS = /call.?cent|call agent|qendr\w* (se |e |te )*(thirrjeve|kontaktit)|customer (support|service|care|success)|(kujdes|sherbim)\w* (te |i |e |ndaj |per |me )*(klient|konsumator)|live chat/i;
-const SUPPORT = /support|help ?desk|tekni|technic|admin|mirembajt|network|\brrjet/i;
-const PROGRAMMING = /developer|zhvillues|programer|programmer|programues|full.?stack|front.?end|back.?end|software engineer|inxhinier\w* (i |e |te )*softuer|data (engineer|scientist)|machine learning|\b(AI|ML)\b|devops|scrum master|product owner/i;
-const EXCLUDE = /senior|\blead\b|head of|manager|menaxher|architect|arkitekt|principal|chief|director|drejtor|\bcto\b|\bcoo\b|guard|roje|sales|shites|arkatar|marketues|business develop|development executive|bookkeep|kontabil|\bcnc\b|mesimdhenes|mesues|teacher|profesor|rrjet\w* (te |e )*(social|elektri|ujes|kanaliz|shperndar)/i;
-const LANGUAGE = /german|gjerman|deutsch|m\/w\/d|french|freng|frenc|dutch|holand|spanish|spanjo|italian|turkish|turqi|swedish|norwegian|danish/i;
+const ACRONYM = /\b(I\.?T|ICT|TIK?|SOC|NOC)\b/; // case-sensitive: "it" is also an English word
+const BEST = /(help|service)[ -]?desk|\bit[ -](support|admin|tech|teknik|officer|specialist|assist|asist|intern|praktik)|(tech\w*|teknik\w*|application|software|systems?|desktop|user|office 365|microsoft 365) support|mbeshtetj\w* (e |se |te )*(teknik|perdorues)|support (consultant|technician|engineer|analyst)|network|\brrjet|teknologji\w* (se |e |te )?inform|information technolog|informatik|cyber|kibernet|information security|siguri\w* (e |se )?inform|security (analyst|engineer|operations|specialist|intern)|pentest|penetration|system\w* admin|sysadmin|administr(ator|ues)\w* (i |e |te |se )*(sistem|rrjet|server)|data cent|qendr\w* se te dhenave|fib(er|r)\w* optik|fiber optic|tekni\w* (i |e |per |te )*tele[ck]om|kompjuter|computer|hardware|cctv|kamera(ve)?\b|azure|linux/i;
+const OTHER = /data.?entry|te dhenave|\be[- ]?commerce|mirembajt\w* (i |e |te )*(ueb|web)|testues\w* (i |e |te )*softuer|back.?office|\bQA\b|software test|\btester/i;
+const CALLS = /(call|contact).?cent|call (agent|operator)|qend[er]+\w* (se |e |te )*(thirrje|kontakti|telefonik)|(agjent|operator)\w* (i |e |te |per )*(thirrje|telefon)|(customer|client) (support|service|care|success|experience)|support (agent|specialist|representative)|(kujdes|sherbim|mbeshtetj)\w* (te |i |e |se |ndaj |per |me )*(klient|konsumator)|(live|online) chat|chat (agent|operator|support)/i;
+const SUPPORT = /support|(help|service)[ -]?desk|mbeshtetj|tekni|technic|admin|mirembajt|network|\brrjet/i;
+const PROGRAMMING = /developer|zhvillues|programer|programmer|programues|full.?stack|front.?end|back.?end|software engineer|inxhinier\w* (i |e |te )*softuer|data (engineer|scientist)|(inxhinier|shkencetar)\w* (i |e )*te dhenave|machine learning|\b(AI|ML)\b|devops|scrum master|product owner/i;
+const EXCLUDE = /senior|\blead(er)?\b|supervi[sz]or|mbikeqyr|udheheq|\bshef|head of|manager|menaxher|architect|arkitekt|principal|chief|director\b|drejtor(?!ia|ine|ise|at)|mbrojtj\w* (e |se )*te dhenave|\bcto\b|\bcoo\b|guard|\broje|\bsales\b|network marketing|business develop|development executive|\bcnc\b|mesimdhenes|mesues|teacher|profesor|rrjet\w* (te |e )*(social|elektri|ujes|kanaliz|shperndar|ngroh|termik)/i;
+const TRADE = /shites|arkatar|marketues|bookkeep|kontabil/i; // one bad job in a comma list does not sink the others
+const LANGUAGE = /german|gjerman|deutsch|m\/w|w\/m|kunden|french|freng|frenc|dutch|holand|spanish|spanj|itali|portug|greek|greq|turkish|turqi|swedish|norwegian|danish/i;
 const ABROAD = /libya|\blibi|jashte vendit/i;
 const ENTRY = /junior|intern\b|internship|praktik|trainee|entry|graduate|student|support|help ?desk|technician|tekni/i;
 const TIERS = ['⭐ <b>Best fit</b>', '💻 <b>Other computer work</b>', '🎧 <b>Customer support</b>'];
@@ -36,10 +37,12 @@ const kosovajob = it => html => cards(html, '<div class="jobListCnts ').map(c =>
 });
 const epunesimi = html => cards(html, '<article class="job-card">').map(c => {
   const id = pick(c, /PublicJobDetails\/([\w-]+)/);
+  const title = clean(pick(c, /job-card-title">([^<]*)</));
   const tags = [...c.matchAll(/class="job-tag">([^<]*)</g)].map(m => clean(m[1]).replace(/^[\d.]+ - /, ''));
   return {
     site: 'ePunësimi', id: id && 'ep:' + id, url: 'https://epunesimi.rks-gov.net/Home/PublicJobDetails/' + id,
-    title: tags.join(' / ') || clean(pick(c, /job-card-title">([^<]*)</)), // a tag names the occupation, the title is then only its broad group
+    title: tags.join(' / ') || title, // a tag names the occupation, the title is then usually only its broad group
+    alt: title,
     company: clean(pick(c, /job-card-company"[^>]*>([^<]*)</)),
     city: clean(pick(c, /Vendndodhja: ([^<]*)</)),
     deadline: pick(c, /Afati: (\d+\.\d+)/),
@@ -78,18 +81,25 @@ for (const [name, jobs] of found) {
   if (store.fails[name] >= 2 && !(now - store.seen[warned] < 7 * 864e5)) msgs.push({ text: `⚠️ No jobs read from "${name}" ${store.fails[name]} times in a row. The site may be down or its layout changed.`, ids: [warned] });
 }
 
-function tier(j) {
-  const t = plain(j.title);
+function tier(j, title = j.title) {
+  // "Administrator/e i/e sistemeve" → "Administrator i sistemeve"
+  const t = plain(title).replace(/[/-](e|ja)\b/gi, '').split(',').filter(p => !TRADE.test(p)).join(',');
+  if (!t) return -1;
   if (EXCLUDE.test(t) || LANGUAGE.test(t) || ABROAD.test(t)) return -1;
-  if (PROGRAMMING.test(t) && !SUPPORT.test(t)) return -1;
+  if (PROGRAMMING.test(t) && !SUPPORT.test(t) && !CALLS.test(t)) return -1;
   if (ACRONYM.test(t) || BEST.test(t)) return 0;
   if (CALLS.test(t)) return 2;
   return OTHER.test(t) || j.it ? 1 : -1;
 }
+// Employers pick the wrong occupation tag, so their own title gets a second look. It is often just the tag's broad group, so never "best fit".
+function anyTier(j) {
+  const t = tier(j);
+  return t >= 0 || !j.alt ? t : [1, 1, 2][tier(j, j.alt.replace(/\(përveç[^)]*\)/i, ''))] ?? -1;
+}
 const key = j => plain(j.title + '|' + j.company.replace(/[^\p{L}\d]/gu, '').slice(0, 5) + '|' + j.city).toLowerCase().replace(/[^a-z\d|]/g, '');
 
 const byId = new Map();
-for (const [, jobs] of found) for (const j of jobs) if (!byId.has(j.id)) byId.set(j.id, { ...j, tier: tier(j), ids: [j.id] });
+for (const [, jobs] of found) for (const j of jobs) if (!byId.has(j.id)) byId.set(j.id, { ...j, tier: anyTier(j), ids: [j.id] });
 const wanted = [...byId.values()].filter(j => j.tier >= 0);
 
 // The same job on two sites is sent once; the copy's ID travels with the first so both get remembered.
