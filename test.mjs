@@ -11,8 +11,8 @@ export function run(pages, store) {
 export function markSent(msgs, results, store) {
   new Function('$', '$input', '$getWorkflowStaticData', src('./marksent.js'))(() => items(msgs), items(results), () => store);
 }
-export const kj = (id, title, co = 'acme') => `<div class="jobListCnts x" jobID="${id}"><a class="kj-jc__hit" href="https://kosovajob.com/${co}/j${id}" aria-label="${title}"></a><div class="jobListTitle kj" date="2027-01-08 23:55:00">${title}</div><span class="jobListCity k"><svg/><span>Prishtinë</span></span></div>`;
-export const pp = (id, title, co = 'Acme') => `<article class="portal-mobile-latest-card x" wire:key="latest-mobile-job-${id}"><a href="u"><img\n src="l"\n alt="${co}"></a><h3><a href="https://portalpune.com/jobs/${id}-x">${title}</a></h3><span><img src="i/pin.svg" alt="">Prishtinë</span><span><img src="c.svg"><span>5 ditë</span></span></article>`;
+export const kj = (id, title, co = 'acme', city = 'Prishtinë') => `<div class="jobListCnts x" jobID="${id}"><a class="kj-jc__hit" href="https://kosovajob.com/${co}/j${id}" aria-label="${title}"></a><div class="jobListTitle kj" date="2027-01-08 23:55:00">${title}</div><span class="jobListCity k"><svg/><span>${city}</span></span></div>`;
+export const pp = (id, title, co = 'Acme', city = 'Prishtinë') => `<article class="portal-mobile-latest-card x" wire:key="latest-mobile-job-${id}"><a href="u"><img\n src="l"\n alt="${co}"></a><h3><a href="https://portalpune.com/jobs/${id}-x">${title}</a></h3><span><img src="i/pin.svg" alt="">${city}</span><span><img src="c.svg"><span>5 ditë</span></span></article>`;
 export const ep = (id, title, co = 'Acme SH.P.K.', tag = '') => `<article class="job-card"><a class="job-card-company" href="/Home/PublicJobDetails/${id}" title="x">${co}</a><span>€500 - €500 (Bruto)</span><span>Afati: 08.01.2027</span><span>Vendndodhja: Prishtinë</span><span>Masë aktive: Skema 1.4 &quot;Superpuna&quot;</span>${tag && `<span class="job-tag">${tag}</span>`}<p class="job-card-title">${title}</p></article>`;
 const filler = { 'IT jobs': kj(1, 'Senior X'), 'All jobs': kj(1, 'Senior X'), PortalPune: pp(1, 'Kuzhinier'), ePunesimi: ep('a', 'Kuzhinier') };
 const ok = { ok: true };
@@ -48,11 +48,20 @@ if (process.argv.includes('--live')) {
   assert.equal(run(pages, store).length, 0);
   // IDs sent by the old version (KosovaJob only) also silence the copies on new sites.
   assert.deepEqual(run(pages, { seen: { 2: Date.now() } })[0].ids, ['pp:4']);
-  // One broken site: others still send, warning on the 2nd failure only.
+  // One broken site: others still send, warning from the 2nd failure until delivered.
   store = {}; pages = { ...filler, PortalPune: null, 'All jobs': kj(2, 'IT Support') };
   assert.equal(run(pages, store).length, 1);
   assert.match(run(pages, store)[0].text, /⚠️.*PortalPune/);
-  assert.equal(run(pages, store).length, 1);
+  msgs = run(pages, store); // warning not delivered yet, so it is still there
+  assert.match(msgs[0].text, /⚠️.*PortalPune/);
+  markSent(msgs, [ok, ok], store);
+  assert.equal(run(pages, store).length, 0);
+  // The same title and company in another city is another job.
+  msgs = run({ ...filler, 'All jobs': kj(2, 'Call Center', 'kujtesa'), PortalPune: pp(3, 'Call Center', 'Kujtesa') + pp(4, 'Call Center', 'Kujtesa', 'Pejë') }, {});
+  assert.match(msgs[0].text, /2 new job/);
+  // A sent ad that stays listed for more than 90 days is not sent again.
+  assert.equal(run({ ...filler, 'All jobs': kj(2, 'IT Support') }, store = { seen: { 2: Date.now() - 89 * 864e5 } }).length, 0);
+  assert(Date.now() - store.seen[2] < 1000);
   assert.throws(() => run({}, {}), /offline/);
   // Long lists are split, nothing lost, HTML escaped.
   msgs = run({ ...filler, 'All jobs': Array.from({ length: 80 }, (_, i) => kj(100 + i, `IT Support &lt;${i}&gt; &amp; more`)).join('') }, {});

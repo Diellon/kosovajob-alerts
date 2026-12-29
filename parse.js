@@ -21,7 +21,7 @@ const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&
 const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const cards = (html, start) => html.split(start).slice(1);
 const pick = (s, re) => (s.match(re) || [])[1] || '';
-const dayMonth = ms => new Date(ms).toISOString().slice(5, 10).split('-').reverse().join('.');
+const dayMonth = ms => new Date(ms).toLocaleDateString('en-GB', { timeZone: 'Europe/Belgrade', day: '2-digit', month: '2-digit' }).replace('/', '.');
 
 const kosovajob = it => html => cards(html, '<div class="jobListCnts ').map(c => {
   const url = pick(c, /kj-jc__hit" href="([^"]+)"/);
@@ -47,7 +47,7 @@ const epunesimi = html => cards(html, '<article class="job-card">').map(c => {
   };
 });
 const portalpune = html => cards(html, '<article class="portal-mobile-latest-card').map(c => {
-  const id = pick(c, /latest-mobile-job-(\d+)/), days = pick(c, /<span>(\d+) dit/);
+  const id = pick(c, /latest-mobile-job-(\d+)/), days = pick(c, /<span>(\d+) dit/) || (/Mbyllet sot/.test(c) ? '0' : ''); // "closes today"
   return {
     site: 'PortalPune', id: id && 'pp:' + id,
     url: pick(c, /<h3>\s*<a href="([^"]+)"/), title: clean(pick(c, /<h3>\s*<a [^>]*>([^<]*)</)),
@@ -72,8 +72,10 @@ for (const [id, t] of Object.entries(store.seen)) if (now - t > 90 * 864e5) dele
 const msgs = [];
 for (const [name, jobs] of found) {
   store.fails[name] = jobs.length ? 0 : (store.fails[name] || 0) + 1;
-  // Warn on the 2nd failure in a row, then weekly (56 runs at 8 a day).
-  if (store.fails[name] % 56 === 2) msgs.push({ text: `⚠️ No jobs read from "${name}" ${store.fails[name]} times in a row. The site may be down or its layout changed.`, ids: [] });
+  // Warn from the 2nd failure in a row, at most weekly. The id is remembered like a job's, so an undelivered warning is retried.
+  const warned = 'warn:' + name;
+  if (jobs.length) delete store.seen[warned];
+  if (store.fails[name] >= 2 && !(now - store.seen[warned] < 7 * 864e5)) msgs.push({ text: `⚠️ No jobs read from "${name}" ${store.fails[name]} times in a row. The site may be down or its layout changed.`, ids: [warned] });
 }
 
 function tier(j) {
@@ -84,7 +86,7 @@ function tier(j) {
   if (CALLS.test(t)) return 2;
   return OTHER.test(t) || j.it ? 1 : -1;
 }
-const key = j => plain(j.title + '|' + j.company.replace(/[^\p{L}\d]/gu, '').slice(0, 5)).toLowerCase().replace(/[^a-z\d|]/g, '');
+const key = j => plain(j.title + '|' + j.company.replace(/[^\p{L}\d]/gu, '').slice(0, 5) + '|' + j.city).toLowerCase().replace(/[^a-z\d|]/g, '');
 
 const byId = new Map();
 for (const [, jobs] of found) for (const j of jobs) if (!byId.has(j.id)) byId.set(j.id, { ...j, tier: tier(j), ids: [j.id] });
@@ -93,7 +95,7 @@ const wanted = [...byId.values()].filter(j => j.tier >= 0);
 // The same job on two sites is sent once; the copy's ID travels with the first so both get remembered.
 const fresh = [], old = wanted.filter(j => store.seen[j.id]);
 for (const j of wanted) {
-  if (store.seen[j.id]) continue;
+  if (store.seen[j.id]) { store.seen[j.id] = now; continue; } // still listed: keep remembering it
   const same = o => o.site !== j.site && key(o) === key(j);
   if (old.some(same)) { store.seen[j.id] = now; continue; }
   const twin = fresh.find(same);
