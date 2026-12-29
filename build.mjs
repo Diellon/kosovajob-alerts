@@ -16,11 +16,12 @@ const chain = [
   get('2', 'IT jobs', 'https://kosovajob.com/?jobIndustry=15', 220),
   get('3', 'All jobs', 'https://kosovajob.com/', 440),
   get('7', 'PortalPune', 'https://portalpune.com/', 660),
-  // shortcut: newest 10 pages (about 5 days of ads), raise maxRequests if the laptop is off for longer
-  get('8', 'ePunesimi', 'https://epunesimi.rks-gov.net/Home/PublicJobs', 880, { pagination: { pagination: {
+  // shortcut: newest 10 pages (about a week of ads), raise maxRequests if the laptop is off for longer
+  { ...get('8', 'ePunesimi', 'https://epunesimi.rks-gov.net/Home/PublicJobs', 880, { pagination: { pagination: {
     paginationMode: 'updateAParameterInEachRequest', parameters: { parameters: [{ type: 'qs', name: 'page', value: '={{ $pageCount + 1 }}' }] },
     paginationCompleteWhen: 'other', completeExpression: '={{ !String($response.body).includes("job-card") }}',
     limitPagesFetched: true, maxRequests: 10, requestInterval: 1000 } } }),
+    retryOnFail: true, maxTries: 3, waitBetweenTries: 5000 }, // one bad page fails all 10
   code('4', 'Parse & filter new', './parse.js', 1100),
   { id: '5', name: 'Telegram', type: 'n8n-nodes-base.telegram', typeVersion: 1.2, position: [1320, 0], onError: 'continueRegularOutput',
     credentials: { telegramApi: { id: 'kosovajobTgCred1', name: 'Telegram PuneTeReja_bot' } },
